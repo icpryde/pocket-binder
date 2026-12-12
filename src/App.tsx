@@ -218,6 +218,18 @@ export default function App() {
             onChange={(e) => setFilters({ ...filters, q: e.target.value })}
             aria-label="Search cards"
           />
+          {filters.q && (
+            <button
+              type="button"
+              className="search-clear"
+              aria-label="Clear search"
+              // Keep the keyboard where it was: up stays up (ready for a new name), down stays down.
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => setFilters({ ...filters, q: '' })}
+            >
+              <Icon name="close" size={14} />
+            </button>
+          )}
         </label>
         <div className="seg modes" role="radiogroup" aria-label="What tapping a card does">
           {MODES.map(([m, label, icon]) => (

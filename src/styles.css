@@ -182,6 +182,33 @@ button:disabled {
   /* 16px or more, or iPhone Safari zooms the whole page in when the box is tapped and leaves it zoomed. */
   font-size: 16px;
 }
+/* Our own clear button below replaces the browser's: iPhone Safari never shows one, desktop Chrome does. */
+.search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+.search-clear {
+  flex: none;
+  display: grid;
+  place-items: center;
+  /* A 32px tap target around a 20px dot, pulled toward the box's rounded end. */
+  width: 32px;
+  height: 32px;
+  margin-right: -8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--panel);
+}
+.search-clear svg {
+  box-sizing: content-box;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--muted);
+}
+.search-clear:hover svg {
+  background: var(--text);
+}
 .actions {
   display: flex;
   gap: 8px;
