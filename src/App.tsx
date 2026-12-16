@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { buildCatalog } from './data/catalog';
+import { realKeys } from './data/earlySets';
 import { downloadLatest, loadBundled, loadSaved, newSets, REFRESH_AFTER_MS, signature } from './data/source';
 import type { Card, RawBundle } from './data/types';
 import { tagFor } from './export/tradePost';
@@ -140,6 +141,21 @@ export default function App() {
       cancelled = true;
     };
   }, [refresh]);
+
+  // Early cards got their real ids: bring their counts along. And if another device already
+  // counts cards this one doesn't know, its card list is newer, so get that list now too.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!catalog) return;
+    const ids = realKeys(catalog);
+    store.moveKeys(ids);
+    const unknown = Object.keys(store.get().counts).some((k) => !catalog.byKey.has(k));
+    if (!unknown || asked.current) return;
+    asked.current = true;
+    refresh().catch(() => {
+      asked.current = false;
+    });
+  }, [catalog, counts, wanted, locked, forTrade, refresh]);
 
   // "/" jumps to search, Cmd/Ctrl+Z undoes the last change
   useEffect(() => {
@@ -328,7 +344,8 @@ export default function App() {
             onReset={() => setFilters({ ...EMPTY_FILTERS })}
           />
           <footer className="credits">
-            Card data and thumbnails: pokemon-tcg-pocket-database / pokemon-tcg.exchange. Larger scans: Limitless TCG. Pokémon and card art ©
+            Card data and thumbnails: pokemon-tcg-pocket-database / pokemon-tcg.exchange. Larger scans: Limitless TCG. Newest set's art: Serebii.net.
+            Pokémon and card art ©
             Nintendo, Creatures, GAME FREAK and The Pokémon Company. Fan-made, not affiliated.
           </footer>
         </main>

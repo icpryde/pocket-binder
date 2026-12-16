@@ -129,7 +129,7 @@ export function TradeDialog({ catalog, onClose, tagOf }: Props) {
   };
 
   const recent = trades.slice(-8).reverse();
-  const nameOf = (key?: string) => (key ? catalog.byKey.get(key)?.name ?? key : '');
+  const nameOf = (key?: string) => (key ? (catalog.byKey.get(key) ?? catalog.byId.get(key))?.name ?? key : '');
 
   return (
     <Modal

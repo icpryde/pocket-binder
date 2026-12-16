@@ -30,7 +30,7 @@ export function CardDetail({ card, catalog, list, onNavigate, onClose, tagOf }: 
   const offered = tradeCopies(card, trade);
   const auto = trade.autoTradeTiers.includes(card.tier);
   const log = useCollection((s) => s.log);
-  const history = log.filter((e) => e.key === card.key).slice(-8).reverse();
+  const history = log.filter((e) => e.key === card.key || e.key === card.id).slice(-8).reverse();
 
   const index = list.findIndex((c) => c.id === card.id);
   const prev = index > 0 ? list[index - 1] : undefined;

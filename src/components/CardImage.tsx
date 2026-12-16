@@ -1,10 +1,13 @@
 import { useState } from 'react';
+import { earlyImageUrl } from '../data/earlySets';
 import { imageCandidates } from '../data/images';
 import type { Card } from '../data/types';
 
 /** Card art with automatic fallback to the next image host. Give it key={card.id}. */
 export function CardImage({ card, size, eager = false }: { card: Card; size: 'thumb' | 'large'; eager?: boolean }) {
-  const urls = imageCandidates(card, size);
+  const shared = imageCandidates(card, size);
+  const early = earlyImageUrl(card);
+  const urls = early ? [...shared, early] : shared;
   const [i, setI] = useState(0);
   if (i >= urls.length) {
     return (
@@ -23,7 +26,8 @@ export function CardImage({ card, size, eager = false }: { card: Card; size: 'th
       loading={eager ? 'eager' : 'lazy'}
       decoding="async"
       // Requested with CORS so the same cached file can be drawn into the collage export.
-      crossOrigin="anonymous"
+      // The early-set host doesn't allow that, so it's asked for the picture plainly.
+      crossOrigin={urls[i] === early ? undefined : 'anonymous'}
       draggable={false}
       onError={() => setI(i + 1)}
     />

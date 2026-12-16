@@ -403,6 +403,28 @@ export const store = {
     commit({ ...state, presets: state.presets.filter((p) => p.id !== id) });
   },
 
+  /**
+   * Moves counts and marks from an early card's stand-in id to the game's own id (see
+   * data/earlySets.ts). If both have a value, the stand-in one is a change another device
+   * made before it moved over, so it's the newer one and wins. The log keeps the old ids.
+   */
+  moveKeys(ids: Map<string, string>) {
+    const move = <T>(from: Record<string, T>): Record<string, T> => {
+      const old = Object.keys(from).filter((k) => ids.has(k));
+      if (!old.length) return from;
+      const out = { ...from };
+      for (const k of old) {
+        out[ids.get(k)!] = from[k];
+        delete out[k];
+      }
+      return out;
+    };
+    const { counts, wanted, locked, forTrade } = state;
+    const next = { ...state, counts: move(counts), wanted: move(wanted), locked: move(locked), forTrade: move(forTrade) };
+    const same = next.counts === counts && next.wanted === wanted && next.locked === locked && next.forTrade === forTrade;
+    if (!same) commit(next);
+  },
+
   dismiss(id: string) {
     commit({ ...state, dismissed: { ...state.dismissed, [id]: true } });
   },

@@ -49,8 +49,9 @@ Every push to `main` builds the app and publishes it to GitHub Pages (`.github/w
 
 ## Where the cards come from
 
-- **Card list:** [pokemon-tcg-pocket-database](https://github.com/flibustier/pokemon-tcg-pocket-database). It covers every set up to Dual Fusion (C1) and usually adds new expansions within a day. The app downloads it every few hours and keeps a copy for offline use. Settings → "Check for new cards now" forces a check. `npm run snapshot` refreshes the copy built into the app.
+- **Card list:** [pokemon-tcg-pocket-database](https://github.com/flibustier/pokemon-tcg-pocket-database). It usually adds new expansions within a day or two. The app downloads it every few hours and keeps a copy for offline use. Settings → "Check for new cards now" forces a check. `npm run snapshot` refreshes the copy built into the app.
 - **Images:** thumbnails from pokemon-tcg.exchange, larger scans from Limitless TCG, and TCGdex as a fallback. Each card tries the next host if one fails.
+- **Brand new sets:** `src/data/earlyCards.json` holds a new set until the card list has it (now: Legend of the Silver Ocean, C2, read from Serebii on release night). The real data replaces it by itself and counts move over (`src/data/earlySets.ts`). Until the image hosts have the art it is shown from Serebii, which doesn't allow it in share images, so those show the card's name instead.
 - **Deluxe Pack reprints:** they share the original card's count, matched by the game's own card id.
 
 ## Starting data

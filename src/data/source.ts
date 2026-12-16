@@ -4,6 +4,7 @@
 // and then, in the background, a fresh download from GitHub (jsDelivr as backup).
 // New expansions show up as soon as the community database adds them.
 import { get, set } from 'idb-keyval';
+import { withEarlySets } from './earlySets';
 import type { RawBundle, RawCard, RawRarities, RawSets } from './types';
 
 const CACHE_KEY = 'card-db-v1';
@@ -32,7 +33,8 @@ async function fetchFrom(base: string, source: string, fetchedAt?: string): Prom
 
 export async function loadSaved(): Promise<RawBundle | null> {
   try {
-    return ((await get(CACHE_KEY)) as RawBundle | undefined) ?? null;
+    const saved = (await get(CACHE_KEY)) as RawBundle | undefined;
+    return saved ? withEarlySets(saved) : null;
   } catch {
     return null;
   }
@@ -45,7 +47,7 @@ export async function loadBundled(): Promise<RawBundle> {
   } catch {
     /* keep default */
   }
-  return fetchFrom('./data/', 'bundled', fetchedAt);
+  return withEarlySets(await fetchFrom('./data/', 'bundled', fetchedAt));
 }
 
 export async function downloadLatest(): Promise<RawBundle> {
@@ -58,7 +60,8 @@ export async function downloadLatest(): Promise<RawBundle> {
       } catch {
         /* storage full or blocked: still use it for this session */
       }
-      return bundle;
+      // Added after saving, so the saved copy stays exactly what was downloaded.
+      return withEarlySets(bundle);
     } catch (err) {
       lastError = err;
     }
