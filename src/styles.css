@@ -472,6 +472,65 @@ button:disabled {
   letter-spacing: 0.08em;
   color: var(--muted);
 }
+.f-note {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--muted);
+}
+/* "More filters": one row that opens the less-used sections */
+.more-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  text-align: left;
+}
+.more-text {
+  min-width: 0;
+}
+.more-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+}
+.more-badge {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 11px;
+  font-weight: 700;
+  text-align: center;
+}
+.more-sub {
+  display: block;
+  margin-top: 2px;
+  font-size: 12.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  color: var(--muted);
+}
+.more-toggle svg {
+  flex: none;
+  color: var(--muted);
+  transition: transform 0.15s;
+}
+.more-toggle.open svg {
+  transform: rotate(90deg);
+}
+.more-toggle.open {
+  border-color: var(--accent);
+}
 .series {
   margin-bottom: 8px;
 }

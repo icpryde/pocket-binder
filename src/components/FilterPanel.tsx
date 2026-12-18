@@ -1,11 +1,13 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import type { CardKind, Catalog, RarityTier, StarStyle } from '../data/types';
 import { STAR_STYLES, TIERS } from '../data/rarity';
 import {
-  BUILTIN_PRESETS,
+  builtinPresets,
   EMPTY_FILTERS,
   OWN_LABELS,
   activeFilterCount,
+  moreFilterCount,
+  ownHint,
   withPreset,
   type Facets,
   type Filters,
@@ -70,6 +72,17 @@ const SORTS: [SortKey, string][] = [
   ['rarity', 'Rarest first'],
 ];
 
+/** How a sort reads on the closed "More filters" row. */
+const SORT_NOTES: Record<SortKey, string> = {
+  set: '',
+  name: 'sorted by name',
+  count: 'most copies first',
+  spares: 'most for trade first',
+  rarity: 'rarest first',
+};
+
+const MORE_KEY = 'pocket-binder:more-filters:v1';
+
 const SERIES_LABELS: Record<string, string> = { C: 'C series', B: 'B series', A: 'A series', Special: 'Special packs' };
 
 function Section({ title, children, extra }: { title: string; children: ReactNode; extra?: ReactNode }) {
@@ -127,50 +140,45 @@ export function FilterPanel({ catalog, filters: f, setFilters, facets, counts, k
   const usedTiers = TIERS.filter((t) => t.tier !== 'other' || (facets.tiers.get('other') ?? 0) > 0);
   const nActive = activeFilterCount(f);
 
+  // Rarities the user has any cards in: what "Everything I need" looks through.
+  const collected = useMemo(() => {
+    const has = new Set<RarityTier>();
+    for (const c of catalog.cards) if ((counts[c.key] ?? 0) > 0) has.add(c.tier);
+    return TIERS.map((t) => t.tier).filter((t) => has.has(t));
+  }, [catalog, counts]);
+
+  // Everything past the two main choices is folded away until asked for.
+  const [more, setMore] = useState(() => {
+    try {
+      return localStorage.getItem(MORE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const toggleMore = () => {
+    setMore(!more);
+    try {
+      localStorage.setItem(MORE_KEY, more ? '0' : '1');
+    } catch {
+      // Private mode: it just won't be remembered.
+    }
+  };
+  const nMore = moreFilterCount(f);
+  // Closed, the row still says what's picked inside it, so nothing filters out of sight.
+  const moreSummary = (() => {
+    const bits: string[] = [];
+    if (f.sets.length) bits.push(f.sets.length > 2 ? `${f.sets.length} sets` : f.sets.map(tagOf).join(', '));
+    if (f.packs.length) bits.push(f.packs.length === 1 ? '1 pack' : `${f.packs.length} packs`);
+    bits.push(...f.elements.map((el) => ELEMENT_LABELS[el] ?? el));
+    bits.push(...KIND_LABELS.filter(([k]) => f.types.includes(k)).map(([, l]) => l));
+    bits.push(...POKE_LABELS.filter(([k]) => f.poke.includes(k)).map(([, l]) => l));
+    if (f.tradeableOnly) bits.push('tradeable only');
+    if (f.sort !== 'set') bits.push(SORT_NOTES[f.sort]);
+    return bits.length ? bits.join(' · ') : 'Set, booster pack, energy type, card type, sorting';
+  })();
+
   return (
     <div className="filter-panel">
-      <Section
-        title="Quick lists"
-        extra={
-          <button
-            className="link-btn"
-            onClick={() => {
-              const name = window.prompt('Name this filter so you can reuse it:');
-              if (name?.trim()) store.savePreset(name.trim(), f);
-            }}
-          >
-            <Icon name="bookmark" size={14} /> Save current
-          </button>
-        }
-      >
-        <div className="chips">
-          {BUILTIN_PRESETS.map((p) => {
-            const pf = withPreset(p);
-            return (
-              <button
-                key={p.id}
-                className={`chip ${sameFilters(pf, f) ? 'on' : ''}`}
-                onClick={() => setFilters({ ...pf, sort: f.sort, group: f.group })}
-              >
-                {p.name}
-              </button>
-            );
-          })}
-          {presets.map((p) => (
-            <span key={p.id} className={`chip chip-user ${sameFilters(p.filters, f) ? 'on' : ''}`}>
-              <button onClick={() => setFilters({ ...EMPTY_FILTERS, ...p.filters })}>{p.name}</button>
-              <button
-                className="chip-x"
-                aria-label={`Delete ${p.name}`}
-                onClick={() => window.confirm(`Delete the saved filter "${p.name}"?`) && store.deletePreset(p.id)}
-              >
-                <Icon name="close" size={12} />
-              </button>
-            </span>
-          ))}
-        </div>
-      </Section>
-
       <Section title="My collection">
         <div className="chips">
           {(Object.keys(OWN_LABELS) as OwnFilter[]).map((o) => (
@@ -180,6 +188,7 @@ export function FilterPanel({ catalog, filters: f, setFilters, facets, counts, k
             </button>
           ))}
         </div>
+        <p className="f-note">{ownHint(f.own, keep)}</p>
       </Section>
 
       <Section
@@ -205,7 +214,7 @@ export function FilterPanel({ catalog, filters: f, setFilters, facets, counts, k
             </button>
           ))}
         </div>
-        {(facets.tiers.get('s2') ?? 0) > 0 && (
+        {(f.tiers.includes('s2') || (f.styles?.length ?? 0) > 0) && (
           <div className="sub-filter">
             <span className="sub-label">
               <TierIcon tier="s2" /> kinds
@@ -226,128 +235,187 @@ export function FilterPanel({ catalog, filters: f, setFilters, facets, counts, k
             </div>
           </div>
         )}
-        <label className="check">
-          <input type="checkbox" checked={f.tradeableOnly} onChange={(e) => set({ tradeableOnly: e.target.checked })} />
-          Only rarities you can trade
-        </label>
+        <p className="f-note">Pick one or more. With none picked you see every rarity.</p>
       </Section>
 
       <Section
-        title="Expansion"
+        title="Quick lists"
         extra={
-          f.sets.length > 0 && (
-            <button className="link-btn" onClick={() => set({ sets: [], packs: [] })}>
-              All sets
-            </button>
-          )
+          <button
+            className="link-btn"
+            onClick={() => {
+              const name = window.prompt('Name this filter so you can reuse it:');
+              if (name?.trim()) store.savePreset(name.trim(), f);
+            }}
+          >
+            <Icon name="bookmark" size={14} /> Save current
+          </button>
         }
       >
-        {seriesGroups.map(([series, sets]) => (
-          <div key={series} className="series">
-            <button
-              className="series-title"
-              onClick={() => {
-                const codes = sets.map((s) => s.code);
-                const all = codes.every((c) => f.sets.includes(c));
-                set({ sets: all ? f.sets.filter((c) => !codes.includes(c)) : [...new Set([...f.sets, ...codes])] });
-              }}
-            >
-              {SERIES_LABELS[series] ?? (series === 'Promo' ? 'Promos' : series)}
-            </button>
-            {sets.map((s) => {
-              const comp = completion.get(s.code);
-              const on = f.sets.includes(s.code);
-              return (
+        <div className="chips">
+          {builtinPresets(collected).map((p) => {
+            const pf = withPreset(p);
+            return (
+              <button
+                key={p.id}
+                className={`chip ${sameFilters(pf, f) ? 'on' : ''}`}
+                onClick={() => setFilters({ ...pf, sort: f.sort, group: f.group })}
+              >
+                {p.name}
+              </button>
+            );
+          })}
+          {presets.map((p) => (
+            <span key={p.id} className={`chip chip-user ${sameFilters(p.filters, f) ? 'on' : ''}`}>
+              <button onClick={() => setFilters({ ...EMPTY_FILTERS, ...p.filters })}>{p.name}</button>
+              <button
+                className="chip-x"
+                aria-label={`Delete ${p.name}`}
+                onClick={() => window.confirm(`Delete the saved filter "${p.name}"?`) && store.deletePreset(p.id)}
+              >
+                <Icon name="close" size={12} />
+              </button>
+            </span>
+          ))}
+        </div>
+        <p className="f-note">Shortcuts. One tap sets all the filters for you.</p>
+      </Section>
+
+      <button className={`more-toggle ${more ? 'open' : ''}`} onClick={toggleMore} aria-expanded={more}>
+        <span className="more-text">
+          <span className="more-title">
+            More filters
+            {nMore > 0 && <span className="more-badge">{nMore}</span>}
+          </span>
+          <span className="more-sub">{moreSummary}</span>
+        </span>
+        <Icon name="chevronRight" size={18} />
+      </button>
+      {more && (
+        <div className="more-body">
+          <Section
+            title="Expansion"
+            extra={
+              f.sets.length > 0 && (
+                <button className="link-btn" onClick={() => set({ sets: [], packs: [] })}>
+                  All sets
+                </button>
+              )
+            }
+          >
+            {seriesGroups.map(([series, sets]) => (
+              <div key={series} className="series">
                 <button
-                  key={s.code}
-                  className={`set-row ${on ? 'on' : ''}`}
-                  onClick={() =>
-                    set({
-                      sets: toggle(f.sets, s.code),
-                      packs: on ? f.packs.filter((p) => !p.startsWith(`${s.code}|`)) : f.packs,
-                    })
-                  }
-                  aria-pressed={on}
+                  className="series-title"
+                  onClick={() => {
+                    const codes = sets.map((s) => s.code);
+                    const all = codes.every((c) => f.sets.includes(c));
+                    set({ sets: all ? f.sets.filter((c) => !codes.includes(c)) : [...new Set([...f.sets, ...codes])] });
+                  }}
                 >
-                  <span className="set-tag">{tagOf(s.code)}</span>
-                  <span className="set-name">{s.name}</span>
-                  <span className="set-meta">
-                    {comp && comp.total > 0 && (
-                      <span className="mini-bar" title={`You have ${comp.owned} of ${comp.total}`}>
-                        <span style={{ width: `${(comp.owned / comp.total) * 100}%` }} />
+                  {SERIES_LABELS[series] ?? (series === 'Promo' ? 'Promos' : series)}
+                </button>
+                {sets.map((s) => {
+                  const comp = completion.get(s.code);
+                  const on = f.sets.includes(s.code);
+                  return (
+                    <button
+                      key={s.code}
+                      className={`set-row ${on ? 'on' : ''}`}
+                      onClick={() =>
+                        set({
+                          sets: toggle(f.sets, s.code),
+                          packs: on ? f.packs.filter((p) => !p.startsWith(`${s.code}|`)) : f.packs,
+                        })
+                      }
+                      aria-pressed={on}
+                    >
+                      <span className="set-tag">{tagOf(s.code)}</span>
+                      <span className="set-name">{s.name}</span>
+                      <span className="set-meta">
+                        {comp && comp.total > 0 && (
+                          <span className="mini-bar" title={`You have ${comp.owned} of ${comp.total}`}>
+                            <span style={{ width: `${(comp.owned / comp.total) * 100}%` }} />
+                          </span>
+                        )}
+                        <Count n={facets.sets.get(s.code)} />
                       </span>
-                    )}
-                    <Count n={facets.sets.get(s.code)} />
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        ))}
-      </Section>
+                    </button>
+                  );
+                })}
+              </div>
+            ))}
+          </Section>
 
-      {packOptions.length > 0 && (
-        <Section title="Booster pack">
-          <div className="chips">
-            {packOptions.map(({ set: s, pack }) => {
-              const id = `${s.code}|${pack}`;
-              return (
-                <button key={id} className={`chip ${f.packs.includes(id) ? 'on' : ''}`} onClick={() => set({ packs: toggle(f.packs, id) })}>
-                  {pack.replace(new RegExp(`^${s.name} `), '')}
-                  <Count n={facets.packs.get(id)} />
+          {packOptions.length > 0 && (
+            <Section title="Booster pack">
+              <div className="chips">
+                {packOptions.map(({ set: s, pack }) => {
+                  const id = `${s.code}|${pack}`;
+                  return (
+                    <button key={id} className={`chip ${f.packs.includes(id) ? 'on' : ''}`} onClick={() => set({ packs: toggle(f.packs, id) })}>
+                      {pack.replace(new RegExp(`^${s.name} `), '')}
+                      <Count n={facets.packs.get(id)} />
+                    </button>
+                  );
+                })}
+              </div>
+            </Section>
+          )}
+
+          <Section title="Energy type">
+            <div className="chips">
+              {catalog.elements.map((el) => (
+                <button key={el} className={`chip ${f.elements.includes(el) ? 'on' : ''}`} onClick={() => set({ elements: toggle(f.elements, el) })}>
+                  <span className={`dot el-${el}`} />
+                  {ELEMENT_LABELS[el] ?? el}
+                  <Count n={facets.elements.get(el)} />
                 </button>
-              );
-            })}
-          </div>
-        </Section>
+              ))}
+            </div>
+          </Section>
+
+          <Section title="Card type">
+            <div className="chips">
+              {KIND_LABELS.map(([k, label]) => (
+                <button key={k} className={`chip ${f.types.includes(k) ? 'on' : ''}`} onClick={() => set({ types: toggle(f.types, k) })}>
+                  {label}
+                  <Count n={facets.types.get(k)} />
+                </button>
+              ))}
+            </div>
+            <div className="chips">
+              {POKE_LABELS.map(([k, label]) => (
+                <button key={k} className={`chip ${f.poke.includes(k) ? 'on' : ''}`} onClick={() => set({ poke: toggle(f.poke, k) })}>
+                  {label}
+                  <Count n={facets.poke.get(k)} />
+                </button>
+              ))}
+            </div>
+            <label className="check">
+              <input type="checkbox" checked={f.tradeableOnly} onChange={(e) => set({ tradeableOnly: e.target.checked })} />
+              Only cards the game lets you trade
+            </label>
+          </Section>
+
+          <Section title="Sort">
+            <select value={f.sort} onChange={(e) => set({ sort: e.target.value as SortKey })}>
+              {SORTS.map(([k, label]) => (
+                <option key={k} value={k}>
+                  {label}
+                </option>
+              ))}
+            </select>
+            {f.sort === 'set' && (
+              <label className="check">
+                <input type="checkbox" checked={f.group} onChange={(e) => set({ group: e.target.checked })} />
+                Show a header for each set
+              </label>
+            )}
+          </Section>
+
+        </div>
       )}
-
-      <Section title="Energy type">
-        <div className="chips">
-          {catalog.elements.map((el) => (
-            <button key={el} className={`chip ${f.elements.includes(el) ? 'on' : ''}`} onClick={() => set({ elements: toggle(f.elements, el) })}>
-              <span className={`dot el-${el}`} />
-              {ELEMENT_LABELS[el] ?? el}
-              <Count n={facets.elements.get(el)} />
-            </button>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Card type">
-        <div className="chips">
-          {KIND_LABELS.map(([k, label]) => (
-            <button key={k} className={`chip ${f.types.includes(k) ? 'on' : ''}`} onClick={() => set({ types: toggle(f.types, k) })}>
-              {label}
-              <Count n={facets.types.get(k)} />
-            </button>
-          ))}
-        </div>
-        <div className="chips">
-          {POKE_LABELS.map(([k, label]) => (
-            <button key={k} className={`chip ${f.poke.includes(k) ? 'on' : ''}`} onClick={() => set({ poke: toggle(f.poke, k) })}>
-              {label}
-              <Count n={facets.poke.get(k)} />
-            </button>
-          ))}
-        </div>
-      </Section>
-
-      <Section title="Sort">
-        <select value={f.sort} onChange={(e) => set({ sort: e.target.value as SortKey })}>
-          {SORTS.map(([k, label]) => (
-            <option key={k} value={k}>
-              {label}
-            </option>
-          ))}
-        </select>
-        {f.sort === 'set' && (
-          <label className="check">
-            <input type="checkbox" checked={f.group} onChange={(e) => set({ group: e.target.checked })} />
-            Show a header for each set
-          </label>
-        )}
-      </Section>
 
       {nActive > 0 && (
         <button className="btn btn-block" onClick={() => setFilters({ ...EMPTY_FILTERS, sort: f.sort, group: f.group })}>

@@ -28,7 +28,8 @@ Every push to `main` builds the app and publishes it to GitHub Pages (`.github/w
 - **Card view.** Big image, a large −/+ counter (or type the number), "I need this", "Willing to trade", "Keep all copies" (never trade it), trade cost, and recent changes.
 - **For Trade list.** For ◆, ★ and ★★ cards, every copy above your keep number (2) goes on it automatically. On top of that you can pick any card to trade (Trade mode, or "Willing to trade" on a card), which is how a ★★ you only have 1 or 2 of gets on the list. Tapping an automatic card in Trade mode takes it off ("never trade"). Settings → "Put extras on my For Trade list automatically for" changes which rarities work which way.
 - **Filters:**
-  - Quick lists such as "◆◆◆◆ I need" and "◆◆◆◆ spares". You can save your own.
+  - Two quick lists ("Everything I need", "Everything for trade"). You can save your own.
+  - Set, booster pack, energy type, card type and sorting sit under "More filters".
   - Collection status: have, none, fewer than your keep number, spares, needed.
   - Rarity: ◆ to ◆◆◆◆, ★ to ★★★, shiny ✦/✦✦ and crown, plus "only rarities you can trade".
   - ★★ kinds: Trainers, Full art (Super Rare Pokémon) and Rainbow (Special Art Rare).

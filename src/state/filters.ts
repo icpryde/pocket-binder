@@ -189,20 +189,47 @@ export interface Preset {
   filters: Partial<Filters>;
 }
 
-export const BUILTIN_PRESETS: Preset[] = [
-  { id: 'lf-d4', name: '◆◆◆◆ I need', filters: { tiers: ['d4'], own: 'wanted' } },
-  { id: 'ft-d4', name: '◆◆◆◆ for trade', filters: { tiers: ['d4'], own: 'spare' } },
-  { id: 'all-d4', name: 'All ◆◆◆◆', filters: { tiers: ['d4'] } },
-  { id: 'my-s2', name: 'My ★★', filters: { tiers: ['s2'], own: 'owned' } },
-  { id: 'ft-s2', name: '★★ for trade', filters: { tiers: ['s2'], own: 'spare' } },
-  { id: 'my-s1', name: 'My ★', filters: { tiers: ['s1'], own: 'owned' } },
-  { id: 'wanted', name: 'Everything I need', filters: { own: 'wanted' } },
-  { id: 'spares', name: 'Everything for trade', filters: { own: 'spare' } },
-  { id: 'missing-star', name: 'Missing ★', filters: { tiers: ['s1'], own: 'missing' } },
-];
+/**
+ * The two shortcuts every collection gets. Each replaces all the filters in one tap.
+ * `collected` = the rarities the user has any cards in, so "need" doesn't list
+ * thousands of cards from rarities they don't track.
+ */
+export function builtinPresets(collected: RarityTier[]): Preset[] {
+  return [
+    { id: 'need', name: 'Everything I need', filters: { tiers: collected, own: 'need' } },
+    { id: 'spares', name: 'Everything for trade', filters: { own: 'spare' } },
+  ];
+}
 
 export function withPreset(p: Preset): Filters {
   return { ...EMPTY_FILTERS, ...p.filters };
+}
+
+/** One plain line saying what a "My collection" choice shows. */
+export function ownHint(own: OwnFilter, keep: number): string {
+  switch (own) {
+    case 'all':
+      return 'Every card, whether you have it or not.';
+    case 'owned':
+      return 'Cards you have at least 1 of.';
+    case 'missing':
+      return 'Cards you have 0 of.';
+    case 'need':
+      return `Cards you have fewer than ${keep} of, including ones you have none of.`;
+    case 'extra':
+      return `Cards you have more than ${keep} of, even ones the game won't let you trade.`;
+    case 'spare':
+      return `What your trade post offers: spares past ${keep}, plus cards you picked in Trade mode.`;
+    case 'wanted':
+      return 'Cards you gave a heart in Need mode.';
+    case 'locked':
+      return 'Cards you set to never trade.';
+  }
+}
+
+/** Active filters that live under "More filters". */
+export function moreFilterCount(f: Filters): number {
+  return f.sets.length + f.packs.length + f.elements.length + f.types.length + f.poke.length + (f.tradeableOnly ? 1 : 0);
 }
 
 export function activeFilterCount(f: Filters): number {
