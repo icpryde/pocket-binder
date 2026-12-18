@@ -1397,7 +1397,7 @@
     "shortenNames": true,
     "showSpareCounts": false,
     "tiers": [
-     "d4"
+     "s1"
     ]
    },
    "setTags": {},
@@ -1427,7 +1427,7 @@
   ],
   "wanted": {}
  },
- "device": "Mac",
- "updated": "2026-12-18T21:53:57.000Z",
+ "device": "iPhone",
+ "updated": "2026-12-18T22:06:08.230Z",
  "version": 1
 }
