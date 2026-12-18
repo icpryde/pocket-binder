@@ -1394,7 +1394,7 @@
     "includeFt": true,
     "includeLf": true,
     "lfRule": "below-keep",
-    "shortenNames": false,
+    "shortenNames": true,
     "showSpareCounts": false,
     "tiers": [
      "s1"
@@ -1428,6 +1428,6 @@
   "wanted": {}
  },
  "device": "iPhone",
- "updated": "2026-12-18T22:07:49.804Z",
+ "updated": "2026-12-18T22:07:51.751Z",
  "version": 1
 }
