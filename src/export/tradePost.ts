@@ -45,6 +45,7 @@ export function collectLists(
   for (const t of POST_TIER_ORDER) if (wanted.has(t)) byTier.set(t, { tier: t, lf: [], ft: [] });
   for (const card of catalog.cards) {
     if (card.reprint) continue;
+    if (!state.settings.post.includeSpecial && catalog.setByCode.get(card.set)?.isSpecial) continue;
     const lists = byTier.get(card.tier);
     if (!lists) continue;
     const n = state.counts[card.key] ?? 0;

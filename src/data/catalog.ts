@@ -124,7 +124,8 @@ export function buildCatalog(raw: RawBundle): Catalog {
       isMega: /^Mega /.test(rc.name),
       packs: rc.packs ?? [],
       health: rc.health,
-      tradeable: rarityInfo?.tradeable ?? false,
+      // The game never trades promo cards, whatever their rarity (the card data only goes by rarity).
+      tradeable: (rarityInfo?.tradeable ?? false) && !setByCode.get(rc.set)!.isPromo,
       reprint: Boolean(canonical),
       printings: [],
       image: rc.image,

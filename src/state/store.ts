@@ -19,6 +19,8 @@ export interface PostSettings {
   includeCode: boolean;
   shortenNames: boolean;
   showSpareCounts: boolean;
+  /** Put special-pack cards (First Partners) in the post. Off: they're too rare to trade yet. */
+  includeSpecial: boolean;
 }
 
 export interface CollageSettings {
@@ -109,6 +111,7 @@ export const DEFAULT_SETTINGS: Settings = {
     includeCode: true,
     shortenNames: true,
     showSpareCounts: false,
+    includeSpecial: false,
   },
   collage: {
     sections: ['lf', 'ft'],

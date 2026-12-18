@@ -46,6 +46,7 @@ export function ExportDialog({ catalog, onClose, tagOf }: Props) {
 
   const result = useMemo(() => buildTradePost(catalog, state), [catalog, state]);
   const tradeTiers = POST_TIER_ORDER.filter((t) => catalog.cards.some((c) => c.tier === t && c.tradeable));
+  const specialSets = [...catalog.setByCode.values()].filter((s) => s.isSpecial);
 
 
   // ---- image tab
@@ -201,6 +202,15 @@ export function ExportDialog({ catalog, onClose, tagOf }: Props) {
             of, plus cards I picked in Trade mode.
           </span>
         </div>
+        {specialSets.length > 0 && (
+          <div className="opt-row">
+            <span className="opt-label">Special packs</span>
+            <label className="check">
+              <input type="checkbox" checked={post.includeSpecial} onChange={(e) => store.updatePost({ includeSpecial: e.target.checked })} />
+              Include {specialSets.map((s) => s.name.replace(/^Special Pack:\s*/i, '')).join(', ')} cards
+            </label>
+          </div>
+        )}
       </div>
 
       {tab === 'text' ? (
